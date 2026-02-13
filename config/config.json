@@ -1,0 +1,21 @@
+{
+  "messaging": {
+    "delayBetweenMessages": 90,
+    "delayMin": 90,
+    "delayMax": 180,
+    "longPauseInterval": 45,
+    "longPauseMinutes": 61,
+    "maxRetries": 3,
+    "testMode": false,
+    "countryCode": "58"
+  },
+  "files": {
+    "csvPath": "./data/contactos.csv",
+    "templatesDir": "./data/mensajes",
+    "sessionDir": "./data/sessions"
+  },
+  "logging": {
+    "level": "info",
+    "file": "./logs/whatsapp-messaging.log"
+  }
+}

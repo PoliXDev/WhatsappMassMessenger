@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>WhatsApp Mass Messaging - Panel de Control</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="container">
+        <header class="header">
+            <div class="logo">
+                <h1>WhatsApp Mass Messaging</h1>
+            </div>
+            <div class="status-badge" id="statusBadge">
+                <span class="status-dot"></span>
+                <span class="status-text">Detenido</span>
+            </div>
+        </header>
+        <main class="main-content">
+            <section class="card config-panel">
+                <h2>Configuración</h2>
+                
+                <div class="form-group">
+                    <label for="messageFile">Archivo de Mensaje</label>
+                    <select id="messageFile" class="select-input">
+                        <option value="">Cargando...</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label for="contactsFile">Archivo de Contactos</label>
+                    <select id="contactsFile" class="select-input">
+                        <option value="">Cargando...</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label for="delay">Delay entre mensajes (segundos)</label>
+                    <input type="number" id="delay" class="text-input" value="90" min="10" max="300">
+                </div>
+
+                <div class="button-group">
+                    <button id="startBtn" class="btn btn-primary">
+                        Iniciar Envío
+                    </button>
+                    <button id="pauseBtn" class="btn btn-warning" disabled>
+                        Pausar
+                    </button>
+                    <button id="stopBtn" class="btn btn-danger" disabled>
+                        Detener
+                    </button>
+                    <button id="resetBtn" class="btn btn-secondary">
+                        Resetear
+                    </button>
+                </div>
+            </section>
+            <section class="card progress-panel">
+                <h2>Progreso</h2>
+                
+                <div class="progress-info">
+                    <div class="info-item">
+                        <span class="info-label">Mensajes Enviados</span>
+                        <span class="info-value" id="sentCount">0</span>
+                    </div>
+                    <div class="info-item">
+                        <span class="info-label">Total</span>
+                        <span class="info-value" id="totalCount">0</span>
+                    </div>
+                    <div class="info-item success">
+                        <span class="info-label">Exitosos</span>
+                        <span class="info-value" id="successCount">0</span>
+                    </div>
+                    <div class="info-item error">
+                        <span class="info-label">Fallidos</span>
+                        <span class="info-value" id="failedCount">0</span>
+                    </div>
+                </div>
+
+                <div class="progress-bar-container">
+                    <div class="progress-bar" id="progressBar">
+                        <div class="progress-fill" id="progressFill"></div>
+                    </div>
+                    <div class="progress-text" id="progressText">0%</div>
+                </div>
+
+                <div class="last-contact" id="lastContact">
+                    <strong>Último contacto:</strong> <span>-</span>
+                </div>
+            </section>
+            <section class="card log-panel">
+                <div class="log-header">
+                    <h2>Registro de Actividad</h2>
+                    <button id="clearLogBtn" class="btn btn-small">Limpiar</button>
+                </div>
+                <div class="log-container" id="logContainer">
+                    <div class="log-entry log-info">
+                        <span class="log-time">--:--:--</span>
+                        <span class="log-message">Sistema iniciado. Esperando configuración...</span>
+                    </div>
+                </div>
+            </section>
+        </main>
+        <footer class="footer">
+            <p>WhatsApp Mass Messaging v2.0 - Sistema de Mensajería Masiva</p>
+        </footer>
+    </div>
+    <div class="qr-modal" id="qrModal">
+        <div class="qr-modal-content">
+            <div class="qr-modal-header">
+                <h2>Escanea el Código QR</h2>
+            </div>
+            <div class="qr-modal-body">
+                <p class="qr-instructions">
+                    Abre <strong>WhatsApp</strong> en tu teléfono y escanea este código:
+                </p>
+                <ol class="qr-steps">
+                    <li>Abre WhatsApp en tu teléfono</li>
+                    <li>Ve a <strong>Configuración → Dispositivos vinculados</strong></li>
+                    <li>Toca <strong>Vincular un dispositivo</strong></li>
+                    <li>Escanea el código QR de abajo</li>
+                </ol>
+                <div class="qr-code-container">
+                    <img id="qrImage" src="" alt="QR Code" class="qr-code">
+                </div>
+                <p class="qr-waiting">Esperando autenticación...</p>
+            </div>
+        </div>
+    </div>
+
+    <script src="/socket.io/socket.io.js"></script>
+    <script src="app.js"></script>
+</body>
+</html>
+
