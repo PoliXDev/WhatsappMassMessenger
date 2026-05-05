@@ -5,9 +5,12 @@
     "delayMax": 180,
     "longPauseInterval": 45,
     "longPauseMinutes": 61,
+    "maxMessagesPerRun": 45,
     "maxRetries": 3,
     "testMode": false,
-    "countryCode": "58"
+    "countryCode": "58",
+    "shortPauseInterval": 10,
+    "shortPauseMinutes": 7
   },
   "files": {
     "csvPath": "./data/contactos.csv",
@@ -17,5 +20,6 @@
   "logging": {
     "level": "info",
     "file": "./logs/whatsapp-messaging.log"
-  }
+  },
+  "puppeteer": {}
 }

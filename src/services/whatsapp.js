@@ -12,19 +12,27 @@ class WhatsAppService {
             }),
             puppeteer: {
                 headless: true,
+                timeout: 90000,
+                ...config.puppeteer,
                 args: [
                     '--no-sandbox',
                     '--disable-setuid-sandbox',
                     '--disable-dev-shm-usage',
                     '--disable-accelerated-2d-canvas',
                     '--no-first-run',
-                    '--no-zygote',
-                    '--single-process',
                     '--disable-gpu',
                     '--disable-software-rasterizer',
-                    '--disable-extensions'
-                ],
-                timeout: 60000
+                    '--disable-extensions',
+                    '--disable-accelerated-video-decode',
+                    '--disable-accelerated-video-encode',
+                    '--disable-features=VaapiVideoDecoder,VaapiVideoEncoder',
+                    '--disable-gpu-sandbox',
+                    '--ignore-gpu-blocklist',
+                    '--disable-backgrounding-occluded-windows',
+                    '--disable-renderer-backgrounding',
+                    '--disable-background-timer-throttling',
+                    '--no-zygote'
+                ]
             },
             takeoverOnConflict: true,
             takeoverTimeoutMs: 0

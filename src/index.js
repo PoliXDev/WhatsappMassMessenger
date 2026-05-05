@@ -10,16 +10,21 @@ function getRandomDelay() {
     return Math.floor(Math.random() * (max - min + 1)) + min;
 }
 
+let _templateIndex = 0;
+
 async function loadMessageTemplate() {
     try {
-        const files = await fs.readdir(config.files.templatesDir);
-        const txtFiles = files.filter(file => file.endsWith('.txt'));
+        const templatesDir = config.files.templatesDir || './data/mensajes';
+        const absPath = path.isAbsolute(templatesDir) ? templatesDir : path.resolve(process.cwd(), templatesDir);
+        const files = await fs.readdir(absPath);
+        const txtFiles = files.filter(file => file.endsWith('.txt')).sort();
         
         if (txtFiles.length === 0) {
-            throw new Error(`No se encontraron archivos .txt en ${config.files.templatesDir}`);
+            throw new Error(`No se encontraron archivos .txt en ${absPath}`);
         }
-        const templateFile = txtFiles[Math.floor(Math.random() * txtFiles.length)];
-        const templatePath = path.join(config.files.templatesDir, templateFile);
+        const templateFile = txtFiles[_templateIndex % txtFiles.length];
+        _templateIndex++;
+        const templatePath = path.join(absPath, templateFile);
         const message = await fs.readFile(templatePath, 'utf-8');
         
         console.log(`Usando plantilla: ${templateFile}`);
@@ -69,10 +74,14 @@ async function main() {
         await whatsappService.waitForReady();
         let successCount = 0;
         let failCount = 0;
-        const longPauseInterval = config.messaging.longPauseInterval ?? 10;
-        const longPauseMinutes = config.messaging.longPauseMinutes ?? 10;
+        const shortPauseInterval = config.messaging.shortPauseInterval ?? 10;
+        const shortPauseMinutes = config.messaging.shortPauseMinutes ?? 7;
+        const longPauseInterval = config.messaging.longPauseInterval ?? 45;
+        const longPauseMinutes = config.messaging.longPauseMinutes ?? 61;
+        const maxMessagesPerRun = config.messaging.maxMessagesPerRun ?? 45;
 
-        console.log('Modo anti-baneo: delays aleatorios, plantillas alternadas y pausas largas cada', longPauseInterval, 'mensajes');
+        console.log('Modo anti-baneo: delays aleatorios, plantillas alternadas y pausas (cada 10: 7min, cada 45: 61min)');
+        console.log(`Límite por ejecución: ${maxMessagesPerRun} mensajes`);
 
         while (state.currentIndex < contacts.length) {
             const contact = contacts[state.currentIndex];
@@ -87,9 +96,19 @@ async function main() {
 
                 console.log(`Enviado (${successCount} exitosos, ${failCount} fallidos)`);
                 console.log(`Progreso: ${state.currentIndex}/${contacts.length} mensajes procesados`);
+                if (successCount >= maxMessagesPerRun) {
+                    console.log(`\n⛔ LÍMITE ALCANZADO: ${successCount} mensajes enviados (máximo ${maxMessagesPerRun} por ejecución)`);
+                    console.log('Deteniendo para evitar baneo. Vuelve a ejecutar más tarde para continuar.');
+                    await saveState(state);
+                    await whatsappService.destroy();
+                    process.exit(0);
+                }
                 if (successCount > 0 && successCount % longPauseInterval === 0 && state.currentIndex < contacts.length) {
-                    console.log(`\nPAUSA LARGA de ${longPauseMinutes} minutos (cada ${longPauseInterval} mensajes)...`);
+                    console.log(`\n⏸️  PAUSA LARGA de ${longPauseMinutes} minutos (cada ${longPauseInterval} mensajes)...`);
                     await new Promise(r => setTimeout(r, longPauseMinutes * 60 * 1000));
+                } else if (successCount > 0 && successCount % shortPauseInterval === 0 && state.currentIndex < contacts.length) {
+                    console.log(`\n⏸️  Pausa de ${shortPauseMinutes} minutos (cada ${shortPauseInterval} mensajes)...`);
+                    await new Promise(r => setTimeout(r, shortPauseMinutes * 60 * 1000));
                 } else if (state.currentIndex < contacts.length) {
                     const delay = getRandomDelay();
                     console.log(`Siguiente: ${contacts[state.currentIndex].name}`);

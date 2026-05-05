@@ -8,7 +8,8 @@
     "start": "node src/index.js",
     "start:clean": "./start-clean.sh",
     "web": "node src/server.js",
-    "reset": "./reset.sh"
+    "reset": "./reset.sh",
+    "install:chrome": "cd node_modules/whatsapp-web.js && npx puppeteer browsers install chrome"
   },
   "keywords": [
     "whatsapp",

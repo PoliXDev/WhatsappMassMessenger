@@ -10,8 +10,11 @@ const DEFAULT_CONFIG = {
         delayBetweenMessages: 90,
         delayMin: 90,
         delayMax: 180,
+        shortPauseInterval: 10,
+        shortPauseMinutes: 7,
         longPauseInterval: 45,
         longPauseMinutes: 61,
+        maxMessagesPerRun: 45,
         maxRetries: 3,
         testMode: false,
         countryCode: '58'

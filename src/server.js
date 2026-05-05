@@ -39,6 +39,7 @@ app.get('/api/status', async (req, res) => {
                 delayMax: config.messaging.delayMax,
                 longPauseInterval: config.messaging.longPauseInterval,
                 longPauseMinutes: config.messaging.longPauseMinutes,
+                maxMessagesPerRun: config.messaging.maxMessagesPerRun ?? 45,
                 countryCode: config.messaging.countryCode
             }
         });
@@ -128,21 +129,29 @@ function getRandomDelay() {
     return Math.floor(Math.random() * (max - min + 1)) + min;
 }
 
-async function loadRandomTemplate(templatesDir) {
-    const files = await fs.readdir(templatesDir);
-    const txtFiles = files.filter(f => f.endsWith('.txt'));
+let _templateIndex = 0;
+
+async function loadAlternatingTemplate(templatesDir) {
+    const absPath = path.isAbsolute(templatesDir) ? templatesDir : path.resolve(process.cwd(), templatesDir);
+    const files = await fs.readdir(absPath);
+    const txtFiles = files.filter(f => f.endsWith('.txt')).sort();
     if (txtFiles.length === 0) {
-        throw new Error(`No se encontraron archivos .txt en ${templatesDir}`);
+        throw new Error(`No se encontraron archivos .txt en ${absPath}`);
     }
-    const randomFile = txtFiles[Math.floor(Math.random() * txtFiles.length)];
-    const content = await fs.readFile(path.join(templatesDir, randomFile), 'utf-8');
-    return { content, fileName: randomFile };
+    const selectedFile = txtFiles[_templateIndex % txtFiles.length];
+    _templateIndex++;
+    const content = await fs.readFile(path.join(absPath, selectedFile), 'utf-8');
+    return { content, fileName: selectedFile };
 }
 
 async function startMessaging(messageFile) {
     try {
         io.emit('log', { type: 'info', message: 'Iniciando Sistema de WhatsApp...' });
-        io.emit('log', { type: 'info', message: 'Modo anti-baneo: delays aleatorios, plantillas alternadas y pausas largas' });
+        const templatesDir = config.files.templatesDir || './data/mensajes';
+        const absPath = path.isAbsolute(templatesDir) ? templatesDir : path.resolve(process.cwd(), templatesDir);
+        const templateFiles = (await fs.readdir(absPath)).filter(f => f.endsWith('.txt'));
+        io.emit('log', { type: 'info', message: `Modo anti-baneo: ${templateFiles.length} plantillas para alternar, pausa cada 10 msg (7min), cada 45 msg (61min)` });
+        io.emit('log', { type: 'info', message: `Límite por ejecución: ${config.messaging.maxMessagesPerRun ?? 45} mensajes` });
         
         const state = await loadState();
         const contacts = await loadContacts(config.files.csvPath);
@@ -169,8 +178,11 @@ async function startMessaging(messageFile) {
         let successCount = 0;
         let failCount = 0;
         const templatesDir = config.files.templatesDir || './data/mensajes';
-        const longPauseInterval = config.messaging.longPauseInterval ?? 10;
-        const longPauseMinutes = config.messaging.longPauseMinutes ?? 10;
+        const shortPauseInterval = config.messaging.shortPauseInterval ?? 10;
+        const shortPauseMinutes = config.messaging.shortPauseMinutes ?? 7;
+        const longPauseInterval = config.messaging.longPauseInterval ?? 45;
+        const longPauseMinutes = config.messaging.longPauseMinutes ?? 61;
+        const maxMessagesPerRun = config.messaging.maxMessagesPerRun ?? 45;
 
         while (state.currentIndex < contacts.length && isRunning) {
             while (isPaused && isRunning) {
@@ -180,7 +192,7 @@ async function startMessaging(messageFile) {
             if (!isRunning) break;
 
             const contact = contacts[state.currentIndex];
-            const { content: messageTemplate, fileName: templateName } = await loadRandomTemplate(templatesDir);
+            const { content: messageTemplate, fileName: templateName } = await loadAlternatingTemplate(templatesDir);
             
             io.emit('log', { 
                 type: 'info', 
@@ -208,11 +220,28 @@ async function startMessaging(messageFile) {
                     type: 'success', 
                     message: `Enviado a: ${contact.name} (${contact.phone})` 
                 });
+                if (successCount >= maxMessagesPerRun) {
+                    io.emit('log', { 
+                        type: 'warning', 
+                        message: `Límite alcanzado: ${successCount} mensajes (máximo ${maxMessagesPerRun} por ejecución). Deteniendo para evitar baneo.` 
+                    });
+                    await saveState(state);
+                    await whatsappService.destroy();
+                    isRunning = false;
+                    return;
+                }
                 if (successCount > 0 && successCount % longPauseInterval === 0 && state.currentIndex < contacts.length) {
                     const pauseSeconds = longPauseMinutes * 60;
                     io.emit('log', { 
                         type: 'warning', 
                         message: `Pausa larga de ${longPauseMinutes} minutos (cada ${longPauseInterval} mensajes)...` 
+                    });
+                    await new Promise(r => setTimeout(r, pauseSeconds * 1000));
+                } else if (successCount > 0 && successCount % shortPauseInterval === 0 && state.currentIndex < contacts.length) {
+                    const pauseSeconds = shortPauseMinutes * 60;
+                    io.emit('log', { 
+                        type: 'warning', 
+                        message: `Pausa de ${shortPauseMinutes} minutos (cada ${shortPauseInterval} mensajes)...` 
                     });
                     await new Promise(r => setTimeout(r, pauseSeconds * 1000));
                 } else if (state.currentIndex < contacts.length) {
